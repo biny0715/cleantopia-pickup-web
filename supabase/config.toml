@@ -1,0 +1,6 @@
+# Supabase CLI 설정 (Edge Function 배포용)
+project_id = "cleantopia"
+
+# 고객은 로그인 없이 접수하므로 JWT 검사를 끈다. 검증은 함수 안에서 한다.
+[functions.submit-pickup]
+verify_jwt = false
