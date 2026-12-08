@@ -105,6 +105,23 @@ curl -s -X POST "$U/pickup_requests" -H "apikey: $K" -H "Content-Type: applicati
 4. 비밀값(service_role 키 등)이 필요해지면 각 저장소의 `.env` 에 넣는다. `.env` 는 `.gitignore` 로 커밋되지 않음.
    다른 PC 로는 저장소가 아닌 안전한 경로(비밀번호 관리자 등)로 옮길 것.
 
+### Edge Function 배포 (Supabase CLI)
+Windows PowerShell 에서는 `npx` 대신 **`npx.cmd`** (실행 정책 오류 회피). 운영 서버를 바꾸는 명령은 확인 질문에 Yes.
+```powershell
+npx.cmd supabase login                     # 최초 1회, 브라우저 승인
+cd <...>\cleantopia-pickup-web             # supabase/config.toml 이 있는 곳에서 실행
+npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
+```
+- `supabase/config.toml` 의 `verify_jwt = false` 로 고객(비로그인) 호출 허용. 함수 안에서 검증함.
+- 함수는 `SUPABASE_SECRET_KEYS`(기본 제공)의 `default` 키를 사용. 따로 넣을 필요 없음.
+- 암호화 키 교체/재설정 (키를 화면에 표시하지 않음, 기록해 둘 필요 없음):
+  ```powershell
+  $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $k = [Convert]::ToBase64String($b)
+  npx.cmd supabase secrets set --remote=oxzdevufwrspjlwsqeea "DOOR_CODE_KEY=$k"
+  Remove-Variable b, k
+  ```
+  키를 바꾸면 처리 중인 요청의 기존 공동현관 비밀번호는 복호화 불가 (완료 시 어차피 삭제되는 값).
+
 ---
 
 ## 5. 진행 상황
@@ -117,9 +134,12 @@ curl -s -X POST "$U/pickup_requests" -H "apikey: $K" -H "Content-Type: applicati
 - [x] 점주 계정 생성 + `store_members` 연결 (청주복대영조점 owner 1명, 확인 완료)
   - 결정: 가짜 도메인(`아이디@pickup.example.com`) 대신 **점주의 실제 이메일**로 계정 생성 → 비밀번호 분실 시 메일로 재설정 가능.
     따라서 앱 로그인은 **이메일 + 비밀번호**. (점주 이메일은 개인정보라 저장소에 기록하지 않음)
-- [ ] Edge Function: 수거 요청 접수
-  - 입력 검증, 공동현관 비밀번호 AES-GCM 암호화(키는 Supabase secret), service_role 로 INSERT
-  - 점주 앱 Expo 푸시 발송, 성공 시 `notified_at` 기록 (null 이면 재발송 대상)
+- [x] Edge Function `submit-pickup`: 수거 요청 접수 — 배포 및 테스트 완료 (검증 오류/스팸 함정/CORS/정상 접수)
+  - 입력 검증, 공동현관 비밀번호 AES-GCM 암호화(키 `DOOR_CODE_KEY` 는 Supabase secret), secret 키로 INSERT
+  - 호출: `POST https://oxzdevufwrspjlwsqeea.supabase.co/functions/v1/submit-pickup`
+    body `{store_slug, customer_name, customer_phone, address, item_count, door_code?, note?, privacy_agreed: true, website: ""}`
+    (`website` 는 화면에 숨긴 스팸 함정 칸 — 비어 있어야 저장됨). 성공 201 `{ok:true}`, 실패 4xx/5xx `{error:"한국어 메시지"}`
+- [ ] `submit-pickup` 에 점주 앱 Expo 푸시 발송 추가, 성공 시 `notified_at` 기록 (null 이면 재발송 대상)
 - [ ] Edge Function: 점주가 공동현관 비밀번호 보기 (소속 지점 확인 후 복호화)
 - [ ] 고객용 웹 화면: `/{slug}` 지점 페이지, 요청 폼, 개인정보 수집·이용 동의(보유기간 1년), 지점 안내(네이버 지도) 버튼
   - GitHub Pages 는 `/{slug}` 같은 경로 라우팅이 없음 → `404.html` 리다이렉트 방식 등 필요
