@@ -32,8 +32,9 @@ create table if not exists public.store_members (
 
 -- ---------- 수거 요청 ----------
 do $$ begin
+  -- 수거 요청 → 수거 예약 → 수거 완료 → 세탁 중 → 세탁 완료 → 배달 예정 → 배달 완료 / 취소
   create type public.pickup_status as enum
-    ('requested','scheduled','picked_up','completed','canceled');
+    ('requested','scheduled','picked_up','washing','washed','delivery_scheduled','delivered','canceled');
 exception when duplicate_object then null; end $$;
 
 create table if not exists public.pickup_requests (
@@ -63,12 +64,12 @@ create table if not exists public.push_tokens (
   updated_at  timestamptz not null default now()
 );
 
--- ---------- 트리거: updated_at 갱신 + 완료/취소 시 공동현관 비밀번호 즉시 삭제 ----------
+-- ---------- 트리거: updated_at 갱신 + 배달 완료/취소 시 공동현관 비밀번호 즉시 삭제 ----------
 create or replace function public.pickup_requests_before_update()
 returns trigger language plpgsql as $$
 begin
   new.updated_at := now();
-  if new.status in ('completed','canceled') then
+  if new.status in ('delivered','canceled') then
     new.door_code_enc := null;
   end if;
   return new;
@@ -126,12 +127,12 @@ drop policy if exists push_tokens_own on public.push_tokens;
 create policy push_tokens_own on public.push_tokens
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- ---------- 보관 기간 지난 개인정보 파기 (완료/취소 후 1년) ----------
+-- ---------- 보관 기간 지난 개인정보 파기 (배달 완료/취소 후 1년) ----------
 -- Supabase > Database > Cron(pg_cron) 에서 매일 실행하도록 등록하세요.
 create or replace function public.purge_old_pickup_requests()
 returns void language sql security definer set search_path = public as $$
   delete from public.pickup_requests
-  where status in ('completed','canceled')
+  where status in ('delivered','canceled')
     and updated_at < now() - interval '1 year';
 $$;
 -- select cron.schedule('purge-pickups', '0 4 * * *', 'select public.purge_old_pickup_requests()');

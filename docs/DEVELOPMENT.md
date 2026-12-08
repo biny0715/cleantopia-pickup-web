@@ -30,8 +30,10 @@
 - **GitHub Pro 미사용** → Pages 를 쓰려면 웹 저장소는 public 이어야 함. 그래서 코드에 비밀값이 없어야 함.
 - **Supabase 리전은 서울(ap-northeast-2).** 고객 개인정보가 국외에 저장되면 개인정보 처리방침에 국외 이전 고지가 필요해서.
   (리전은 생성 후 변경 불가 — 처음에 싱가포르로 잘못 만들어 삭제 후 재생성함)
-- **개인정보 보관기간: 완료/취소 후 1년** 후 자동 삭제 (pg_cron). 고객 동의 문구에도 "1년"으로 적을 것.
-- **공동현관 비밀번호**는 AES-GCM 암호화 값만 저장하고, 완료/취소 시 트리거가 즉시 삭제.
+- **요청 상태 흐름**: 수거 요청 → 수거 예약 → 수거 완료 → 세탁 중 → 세탁 완료 → 배달 예정 → 배달 완료 / 취소
+  (DB enum `requested, scheduled, picked_up, washing, washed, delivery_scheduled, delivered, canceled`, 정렬도 이 순서)
+- **개인정보 보관기간: 배달 완료/취소 후 1년** 후 자동 삭제 (pg_cron). 고객 동의 문구·처리방침도 같은 기준.
+- **공동현관 비밀번호**는 AES-GCM 암호화 값만 저장하고, 배달 완료/취소 시 트리거가 즉시 삭제 (배달 때도 필요해서 그때까지 보관).
 
 ---
 
@@ -51,6 +53,7 @@
    - Data access: *Enable Data API*, *Grant API access to new tables automatically*, *Enable RLS on new tables automatically* 모두 체크
      (스키마가 기본 테이블 권한이 있다는 전제로 작성됨)
 2. SQL Editor 에서 [`supabase/schema.sql`](../supabase/schema.sql) 전체 실행
+   (`supabase/migrations/` 는 기존 DB 를 고칠 때 쓴 기록. 새 DB 는 schema.sql 에 이미 반영되어 있어 실행 불필요)
 3. SQL Editor 에서 [`supabase/seed.sql`](../supabase/seed.sql) 실행 (지점 정보)
 4. Database → Extensions 에서 `pg_cron` 켜고 실행:
    ```sql
@@ -120,7 +123,7 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
   npx.cmd supabase secrets set --remote=oxzdevufwrspjlwsqeea "DOOR_CODE_KEY=$k"
   Remove-Variable b, k
   ```
-  키를 바꾸면 처리 중인 요청의 기존 공동현관 비밀번호는 복호화 불가 (완료 시 어차피 삭제되는 값).
+  키를 바꾸면 처리 중인 요청의 기존 공동현관 비밀번호는 복호화 불가 (배달 완료 시 어차피 삭제되는 값).
 
 ---
 
@@ -158,7 +161,7 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
 - [x] 지점 QR 코드 (사용자가 직접 제작, 링크 = 위 Pages 주소)
   - **저장소 이름·GitHub 계정 이름을 바꾸면 QR 이 깨진다.** 바꾸지 말 것.
 - [x] 점주 앱 1차 (Expo SDK 58, Expo Router, `cleantopia-pickup-app`)
-  - 로그인(이메일+비밀번호), 요청 목록(진행 중 / 완료·취소, 당겨서 새로고침), 상세(전화·문자·네이버지도, 상태 변경,
+  - 로그인(이메일+비밀번호), 메인(위: '수거 요청' 카드만 / 아래: 전체 목록 표, 칼럼 눌러 정렬, 당겨서 새로고침), 상세(전화·문자·네이버지도, 상태 변경,
     공동현관 비밀번호 보기, 삭제), 엑셀(CSV) 내보내기(공동현관 비밀번호 제외, 수식 실행 방지, 임시파일 즉시 삭제)
   - 개발 실행: `npm install` → `npx expo start` (Windows PowerShell 은 `npx.cmd`) → 폰의 Expo Go 앱으로 QR 스캔
   - 검증: `npx tsc --noEmit`, `npx expo-doctor`, `npx expo export --platform android`
