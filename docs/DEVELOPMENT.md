@@ -56,7 +56,7 @@
    ```sql
    select cron.schedule('purge-pickups', '0 4 * * *', 'select public.purge_old_pickup_requests()');
    ```
-5. 점주 계정 다시 생성 + `store_members` 연결 (schema.sql 맨 아래 주석 참고)
+5. Authentication → Sign In / Providers 에서 **Allow new users to sign up 끄기**, 점주 계정 다시 생성(실제 이메일, Auto Confirm) + `store_members` 연결 (schema.sql 맨 아래 주석의 SQL, 이메일만 바꿔서)
 6. 새 Project URL / publishable 키로 이 문서, keep-alive 워크플로, 웹/앱 설정 갱신
 
 ### 정상 동작 확인 (publishable 키로)
@@ -114,7 +114,9 @@ curl -s -X POST "$U/pickup_requests" -H "apikey: $K" -H "Content-Type: applicati
 - [x] pg_cron 1년 경과 데이터 자동 삭제 등록
 - [x] keep-alive 워크플로 (수동 실행으로 동작 확인)
 - [x] 지점 등록: 청주복대영조점 (`cheongju-bokdae-youngjo`) — publishable 키로 조회 확인
-- [ ] 점주 계정 생성 + `store_members` 연결 (로그인 아이디 → `아이디@가짜도메인` 이메일 방식)
+- [x] 점주 계정 생성 + `store_members` 연결 (청주복대영조점 owner 1명, 확인 완료)
+  - 결정: 가짜 도메인(`아이디@pickup.example.com`) 대신 **점주의 실제 이메일**로 계정 생성 → 비밀번호 분실 시 메일로 재설정 가능.
+    따라서 앱 로그인은 **이메일 + 비밀번호**. (점주 이메일은 개인정보라 저장소에 기록하지 않음)
 - [ ] Edge Function: 수거 요청 접수
   - 입력 검증, 공동현관 비밀번호 AES-GCM 암호화(키는 Supabase secret), service_role 로 INSERT
   - 점주 앱 Expo 푸시 발송, 성공 시 `notified_at` 기록 (null 이면 재발송 대상)
@@ -122,4 +124,4 @@ curl -s -X POST "$U/pickup_requests" -H "apikey: $K" -H "Content-Type: applicati
 - [ ] 고객용 웹 화면: `/{slug}` 지점 페이지, 요청 폼, 개인정보 수집·이용 동의(보유기간 1년), 지점 안내(네이버 지도) 버튼
   - GitHub Pages 는 `/{slug}` 같은 경로 라우팅이 없음 → `404.html` 리다이렉트 방식 등 필요
 - [ ] GitHub Pages 활성화, 지점별 QR 코드 제작
-- [ ] 점주 앱 (Expo): 로그인, 요청 목록, 상태 변경, 푸시 토큰 등록, CSV 내려받기(공동현관 비밀번호 제외)
+- [ ] 점주 앱 (Expo): 로그인(이메일+비밀번호, 비밀번호 재설정 메일), 요청 목록, 상태 변경, 푸시 토큰 등록, CSV 내려받기(공동현관 비밀번호 제외)
