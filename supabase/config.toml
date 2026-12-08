@@ -4,3 +4,7 @@ project_id = "cleantopia"
 # 고객은 로그인 없이 접수하므로 JWT 검사를 끈다. 검증은 함수 안에서 한다.
 [functions.submit-pickup]
 verify_jwt = false
+
+# 점주 앱 전용. 토큰 검증은 함수 안에서 RLS 조회로 한다 (새 API 키 방식에서는 게이트웨이 JWT 검사를 쓰지 않음).
+[functions.reveal-door-code]
+verify_jwt = false

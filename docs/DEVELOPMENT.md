@@ -142,9 +142,9 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
 - [ ] `submit-pickup` 에 점주 앱 Expo 푸시 발송 추가, 성공 시 `notified_at` 기록 (null 이면 재발송 대상)
   - **푸시 내용에 고객 이름·주소·전화번호를 넣지 말 것** ("새 수거 요청이 접수되었습니다" 정도). 푸시는 Expo/Google 서버를
     거치므로 개인정보를 넣으면 처리방침에 위탁·국외이전 고지가 추가로 필요해짐.
-- [ ] 고객의 삭제 요구 처리 경로: 현재 점주는 요청을 삭제할 수 없음(권한 회수). 앱에 삭제 기능(Edge Function) 추가 또는
-      당분간 Supabase 대시보드 Table Editor 에서 삭제.
-- [ ] Edge Function: 점주가 공동현관 비밀번호 보기 (소속 지점 확인 후 복호화)
+- [x] 고객의 삭제 요구 처리: 점주가 소속 지점 요청을 삭제할 수 있는 RLS 정책 `requests_member_delete` (schema.sql) + 앱 '요청 삭제'
+- [x] Edge Function `reveal-door-code`: 점주가 공동현관 비밀번호 보기
+  - 점주 로그인 토큰으로 조회 → RLS 가 소속 지점 확인. `DOOR_CODE_KEY` 로 복호화. (배포: `functions deploy reveal-door-code`)
 - [x] 고객용 웹 화면 (`index.html`, `app.js`, `style.css`, `privacy.html`, `404.html` — 빌드 도구 없음)
   - 첫 화면: 지점명 + 버튼 3개(지점 안내 / 전화 하기 / 수거 요청) + 요금 안내. 수거 요청은 `#request` 화면(뒤로가기 동작)
   - 주소 입력: 카카오(다음) 우편번호 서비스(무료, 키 없음) + 상세주소. 스크립트 실패 시 직접 입력으로 전환
@@ -157,4 +157,12 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
 - [x] GitHub Pages 활성화 (main 브랜치 루트) — https://biny0715.github.io/cleantopia-pickup-web/cheongju-bokdae-youngjo
 - [x] 지점 QR 코드 (사용자가 직접 제작, 링크 = 위 Pages 주소)
   - **저장소 이름·GitHub 계정 이름을 바꾸면 QR 이 깨진다.** 바꾸지 말 것.
-- [ ] 점주 앱 (Expo): 로그인(이메일+비밀번호, 비밀번호 재설정 메일), 요청 목록, 상태 변경, 푸시 토큰 등록, CSV 내려받기(공동현관 비밀번호 제외)
+- [x] 점주 앱 1차 (Expo SDK 58, Expo Router, `cleantopia-pickup-app`)
+  - 로그인(이메일+비밀번호), 요청 목록(진행 중 / 완료·취소, 당겨서 새로고침), 상세(전화·문자·네이버지도, 상태 변경,
+    공동현관 비밀번호 보기, 삭제), 엑셀(CSV) 내보내기(공동현관 비밀번호 제외, 수식 실행 방지, 임시파일 즉시 삭제)
+  - 개발 실행: `npm install` → `npx expo start` (Windows PowerShell 은 `npx.cmd`) → 폰의 Expo Go 앱으로 QR 스캔
+  - 검증: `npx tsc --noEmit`, `npx expo-doctor`, `npx expo export --platform android`
+- [ ] 점주 앱 2차: 푸시 알림 (Expo 계정 + Firebase(FCM) 설정 필요, Expo Go 에서는 원격 푸시 불가 → 개발 빌드/APK 필요)
+  - 앱: 로그인 후 Expo push token 을 `push_tokens` 에 저장. 함수: `submit-pickup` 에서 해당 지점 점주들에게 발송
+- [ ] 점주 앱 배포: EAS Build 로 APK 생성 → 점주 폰에 직접 설치 (Play 스토어 등록은 선택)
+- [ ] 비밀번호 재설정: 현재는 관리자가 Supabase 대시보드에서 처리 (앱 내 재설정 없음)

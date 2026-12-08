@@ -115,6 +115,12 @@ revoke update on public.pickup_requests from anon, authenticated;
 grant  update (status) on public.pickup_requests to authenticated;
 revoke insert, delete on public.pickup_requests from anon, authenticated;
 
+-- 고객의 삭제 요구 처리: 점주는 소속 지점 요청을 삭제할 수 있다 (점주 앱 '요청 삭제')
+drop policy if exists requests_member_delete on public.pickup_requests;
+create policy requests_member_delete on public.pickup_requests
+  for delete using (store_id in (select public.my_store_ids()));
+grant delete on public.pickup_requests to authenticated;
+
 -- 푸시 토큰: 본인 것만 관리
 drop policy if exists push_tokens_own on public.push_tokens;
 create policy push_tokens_own on public.push_tokens
