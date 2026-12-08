@@ -1,0 +1,9 @@
+# 비밀값: 절대 커밋 금지 (service_role 키, 암호화 키 등)
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+node_modules/
+dist/
+.DS_Store
