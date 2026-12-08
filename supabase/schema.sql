@@ -117,13 +117,13 @@ drop policy if exists push_tokens_own on public.push_tokens;
 create policy push_tokens_own on public.push_tokens
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- ---------- 보관 기간 지난 개인정보 파기 (예: 완료 후 6개월) ----------
+-- ---------- 보관 기간 지난 개인정보 파기 (완료/취소 후 1년) ----------
 -- Supabase > Database > Cron(pg_cron) 에서 매일 실행하도록 등록하세요.
 create or replace function public.purge_old_pickup_requests()
 returns void language sql security definer set search_path = public as $$
   delete from public.pickup_requests
   where status in ('completed','canceled')
-    and updated_at < now() - interval '6 months';
+    and updated_at < now() - interval '1 year';
 $$;
 -- select cron.schedule('purge-pickups', '0 4 * * *', 'select public.purge_old_pickup_requests()');
 
