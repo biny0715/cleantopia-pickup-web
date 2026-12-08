@@ -49,6 +49,8 @@ create table if not exists public.pickup_requests (
   status             public.pickup_status not null default 'requested',
   privacy_agreed_at  timestamptz not null,
   notified_at        timestamptz,   -- 푸시 발송 성공 시각 (null 이면 재발송 대상)
+  pickup_handoff     text check (pickup_handoff in ('in_person','door','other')),   -- 수거: 대면 / 문 앞 / 기타
+  pickup_at          timestamptz,   -- 점주가 정한 수거 시간 (선택)
   delivery_method    text not null default 'delivery'
                      check (delivery_method in ('store','delivery')),            -- 점포 방문 / 배달
   delivery_handoff   text check (delivery_handoff in ('in_person','door','other')), -- 대면 / 문 앞 / 기타
@@ -118,7 +120,7 @@ create policy requests_member_update on public.pickup_requests
 
 -- 컬럼 단위로 점주가 바꿀 수 있는 건 상태·배달 정보·메모뿐 (고객이 입력한 정보 위변조 방지)
 revoke update on public.pickup_requests from anon, authenticated;
-grant  update (status, delivery_method, delivery_handoff, delivery_at, owner_memo) on public.pickup_requests to authenticated;
+grant  update (status, pickup_handoff, pickup_at, delivery_method, delivery_handoff, delivery_at, owner_memo) on public.pickup_requests to authenticated;
 revoke insert, delete on public.pickup_requests from anon, authenticated;
 
 -- 고객의 삭제 요구 처리: 점주는 소속 지점 요청을 삭제할 수 있다 (점주 앱 '요청 삭제')
