@@ -16,6 +16,9 @@ create table if not exists public.stores (
   is_active      boolean not null default true,
   created_at     timestamptz not null default now()
 );
+-- 고객 화면 안내 문구 (지점별, 비어 있으면 화면에서 숨김)
+alter table public.stores add column if not exists fee_notice     text;  -- 수거/배달 요금 안내
+alter table public.stores add column if not exists payment_notice text;  -- 결제 수단 안내
 
 -- ---------- 점주/직원 ↔ 지점 연결 ----------
 -- 계정은 Supabase Auth 에서 만들고, 여기서 어느 지점 소속인지 연결합니다.

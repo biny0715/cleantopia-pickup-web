@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>개인정보 처리방침</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="privacy">
+<main class="wrap">
+
+  <section id="loading" data-view>
+    <p class="muted center">불러오는 중…</p>
+  </section>
+
+  <section id="notfound" data-view hidden>
+    <div class="card center">
+      <h1>지점을 찾을 수 없습니다</h1>
+      <p class="muted">지점에서 안내받은 QR 코드나 링크로 다시 접속해 주세요.</p>
+    </div>
+  </section>
+
+  <section id="policy" data-view hidden>
+    <a class="back" data-back-link>← 수거 요청으로 돌아가기</a>
+    <article class="card policy">
+      <h1>개인정보 처리방침</h1>
+      <p class="muted"><span data-store-name></span> (이하 "지점")</p>
+      <p>지점은 「개인정보 보호법」에 따라 세탁물 수거 요청 서비스 이용자의 개인정보를 보호하고, 관련 고충을 원활하게 처리하기 위해 다음과 같이 개인정보 처리방침을 둡니다.</p>
+
+      <h2>1. 개인정보의 처리 목적</h2>
+      <p>세탁물 수거 요청의 접수, 수거 방문, 수거·배송 관련 연락. 이 목적 외의 용도(광고·홍보 등)로 이용하지 않습니다.</p>
+
+      <h2>2. 처리하는 개인정보 항목</h2>
+      <ul>
+        <li>필수: 이름, 휴대폰 번호, 수거 주소, 세탁물 수량</li>
+        <li>선택: 공동현관 비밀번호, 요청사항</li>
+      </ul>
+
+      <h2>3. 보유 기간 및 파기</h2>
+      <ul>
+        <li>수거 요청 정보는 수거 완료 또는 취소 후 <strong>1년</strong>이 지나면 자동으로 파기합니다.</li>
+        <li>공동현관 비밀번호는 수거 완료 또는 취소 즉시 삭제합니다.</li>
+        <li>전자적 파일 형태의 정보는 복구할 수 없는 방법으로 데이터베이스에서 삭제합니다.</li>
+      </ul>
+
+      <h2>4. 개인정보의 제3자 제공</h2>
+      <p>지점은 이용자의 개인정보를 제3자에게 제공하지 않습니다.</p>
+
+      <h2>5. 개인정보 처리의 위탁</h2>
+      <table>
+        <tr><th>수탁자</th><td>Supabase Inc.</td></tr>
+        <tr><th>위탁 업무</th><td>수거 요청 데이터의 보관 및 시스템 운영</td></tr>
+        <tr><th>보관 위치</th><td>대한민국(서울) 데이터센터</td></tr>
+      </table>
+      <p class="muted">주소 검색에는 카카오 우편번호 서비스를 이용하며, 입력한 검색어 외의 개인정보는 전달되지 않습니다.</p>
+
+      <h2>6. 이용자의 권리와 행사 방법</h2>
+      <p>이용자는 언제든지 자신의 개인정보 열람, 정정, 삭제, 처리정지를 요구할 수 있습니다. 지점(<span data-store-phone></span>)으로 연락하시면 지체 없이 조치하겠습니다.</p>
+
+      <h2>7. 개인정보의 안전성 확보 조치</h2>
+      <ul>
+        <li>접근 권한 관리: 해당 지점의 점주·직원 계정만 접수 정보를 볼 수 있습니다.</li>
+        <li>암호화: 공동현관 비밀번호는 암호화하여 저장하며, 모든 통신은 암호화(HTTPS)됩니다.</li>
+      </ul>
+
+      <h2>8. 개인정보 보호책임자</h2>
+      <table>
+        <tr><th>책임자</th><td><span data-store-name></span> 점주</td></tr>
+        <tr><th>연락처</th><td data-store-phone></td></tr>
+      </table>
+      <p class="muted">개인정보 침해에 대한 신고·상담은 개인정보침해신고센터(국번 없이 118, privacy.kisa.or.kr)에도 하실 수 있습니다.</p>
+
+      <h2>9. 시행일</h2>
+      <p>이 개인정보 처리방침은 2026년 12월 8일부터 적용됩니다.</p>
+    </article>
+  </section>
+
+</main>
+</body>
+</html>

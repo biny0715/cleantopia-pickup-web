@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f5f7f9">
+  <title>세탁물 수거 요청</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+
+  <section id="loading" data-view>
+    <p class="muted center">불러오는 중…</p>
+  </section>
+
+  <section id="notfound" data-view hidden>
+    <div class="card center">
+      <h1>지점을 찾을 수 없습니다</h1>
+      <p class="muted">지점에서 안내받은 QR 코드나 링크로 다시 접속해 주세요.</p>
+    </div>
+  </section>
+
+  <section id="home" data-view hidden>
+    <header class="store hero">
+      <p class="eyebrow">세탁물 수거 서비스</p>
+      <h1 class="store-name" data-store-name></h1>
+      <p class="muted">집 앞에서 세탁물을 수거해 드립니다.</p>
+    </header>
+    <nav class="menu">
+      <a class="btn btn-ghost btn-big" data-map-link target="_blank" rel="noopener">지점 안내</a>
+      <a class="btn btn-ghost btn-big" data-call-link>전화 하기</a>
+      <a class="btn btn-primary btn-big" href="#request">수거 요청</a>
+      <p class="note" data-fee-notice hidden></p>
+    </nav>
+    <footer class="foot"><a data-privacy-link>개인정보 처리방침</a></footer>
+  </section>
+
+  <section id="request" data-view hidden>
+    <a class="back" href="#">← 처음으로</a>
+    <header class="store">
+      <p class="eyebrow" data-store-name></p>
+      <h1>수거 요청</h1>
+    </header>
+
+    <div class="notice" data-notice-box hidden>
+      <p data-fee-notice hidden></p>
+      <p data-payment-notice hidden></p>
+    </div>
+
+    <form id="pickup-form" class="card" autocomplete="on">
+      <label class="field">
+        <span>이름</span>
+        <input name="customer_name" required maxlength="30" autocomplete="name" placeholder="홍길동">
+      </label>
+
+      <label class="field">
+        <span>휴대폰 번호</span>
+        <input name="customer_phone" type="tel" inputmode="numeric" required autocomplete="tel"
+               pattern="01[016789]-?[0-9]{3,4}-?[0-9]{4}" placeholder="010-1234-5678"
+               title="010-1234-5678 형식으로 입력해 주세요.">
+      </label>
+
+      <div class="field">
+        <span id="addr-label">수거 주소</span>
+        <div class="addr-row">
+          <input name="address_base" readonly placeholder="주소 검색을 눌러 주세요" aria-labelledby="addr-label">
+          <button type="button" class="btn btn-ghost addr-btn" id="addr-search">주소 검색</button>
+        </div>
+        <input name="address_detail" required maxlength="100" autocomplete="address-line2"
+               placeholder="동·호수 등 상세주소" aria-label="상세주소">
+      </div>
+
+      <div class="field">
+        <span id="count-label">세탁물 수량</span>
+        <div class="stepper" role="group" aria-labelledby="count-label">
+          <button type="button" class="step" data-step="-1" aria-label="수량 줄이기">−</button>
+          <input name="item_count" type="number" inputmode="numeric" min="1" max="200" value="1" required
+                 aria-labelledby="count-label">
+          <button type="button" class="step" data-step="1" aria-label="수량 늘리기">+</button>
+        </div>
+        <small class="muted">대략적인 벌 수를 입력해 주세요.</small>
+      </div>
+
+      <label class="field">
+        <span>공동현관 비밀번호 <em class="optional">선택</em></span>
+        <input name="door_code" maxlength="50" autocomplete="off" placeholder="예: #1234">
+        <small class="muted">암호화해서 보관하며, 수거가 끝나면 바로 삭제됩니다.</small>
+      </label>
+
+      <label class="field">
+        <span>요청사항 <em class="optional">선택</em></span>
+        <textarea name="note" maxlength="500" rows="3" placeholder="수거 희망 시간, 세탁물 종류 등"></textarea>
+      </label>
+
+      <!-- 스팸 봇 함정: 사람에게는 보이지 않는 칸 -->
+      <label class="hp" aria-hidden="true">웹사이트
+        <input name="website" tabindex="-1" autocomplete="off">
+      </label>
+
+      <div class="consent">
+        <label class="check">
+          <input type="checkbox" name="privacy_agreed" required>
+          <span>개인정보 수집·이용에 동의합니다 <em class="required">필수</em></span>
+        </label>
+        <details>
+          <summary>자세히 보기</summary>
+          <p><a data-privacy-link>개인정보 처리방침 전문 보기</a></p>
+          <dl>
+            <dt>수집 항목</dt>
+            <dd>이름, 휴대폰 번호, 수거 주소, 공동현관 비밀번호(선택), 요청사항(선택)</dd>
+            <dt>이용 목적</dt>
+            <dd>세탁물 수거 요청 접수, 수거 방문 및 연락</dd>
+            <dt>보유 기간</dt>
+            <dd>수거 완료 또는 취소 후 1년 뒤 파기. 공동현관 비밀번호는 수거 완료·취소 즉시 삭제</dd>
+            <dt>처리 위탁</dt>
+            <dd>Supabase Inc. — 접수 데이터 보관 (서버 위치: 대한민국 서울)</dd>
+            <dt>동의 거부</dt>
+            <dd>동의하지 않을 수 있으며, 이 경우 온라인 수거 요청은 할 수 없습니다. 지점으로 전화해 주세요.</dd>
+          </dl>
+        </details>
+      </div>
+
+      <p class="error" role="alert" hidden></p>
+
+      <button type="submit" class="btn btn-primary btn-block">수거 요청하기</button>
+    </form>
+
+    <!-- 주소 검색 (카카오 우편번호 서비스) 전체 화면 레이어 -->
+    <div id="addr-layer" class="addr-layer" hidden>
+      <div class="addr-head">
+        <strong>주소 검색</strong>
+        <button type="button" id="addr-close" class="addr-close" aria-label="닫기">✕</button>
+      </div>
+      <div id="addr-embed" class="addr-embed"></div>
+    </div>
+  </section>
+
+  <section id="done" data-view hidden>
+    <div class="card center">
+      <div class="done-mark" aria-hidden="true">✓</div>
+      <h1>수거 요청이 접수되었습니다</h1>
+      <p class="muted"><strong data-store-name></strong>에서 확인 후 연락드립니다.</p>
+      <div class="store-actions stack">
+        <a class="btn btn-ghost" data-call-link>지점에 전화하기</a>
+        <button type="button" class="btn btn-ghost" id="to-home">처음으로</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

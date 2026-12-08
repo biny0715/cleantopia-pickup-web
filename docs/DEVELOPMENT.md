@@ -140,8 +140,19 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
     body `{store_slug, customer_name, customer_phone, address, item_count, door_code?, note?, privacy_agreed: true, website: ""}`
     (`website` 는 화면에 숨긴 스팸 함정 칸 — 비어 있어야 저장됨). 성공 201 `{ok:true}`, 실패 4xx/5xx `{error:"한국어 메시지"}`
 - [ ] `submit-pickup` 에 점주 앱 Expo 푸시 발송 추가, 성공 시 `notified_at` 기록 (null 이면 재발송 대상)
+  - **푸시 내용에 고객 이름·주소·전화번호를 넣지 말 것** ("새 수거 요청이 접수되었습니다" 정도). 푸시는 Expo/Google 서버를
+    거치므로 개인정보를 넣으면 처리방침에 위탁·국외이전 고지가 추가로 필요해짐.
+- [ ] 고객의 삭제 요구 처리 경로: 현재 점주는 요청을 삭제할 수 없음(권한 회수). 앱에 삭제 기능(Edge Function) 추가 또는
+      당분간 Supabase 대시보드 Table Editor 에서 삭제.
 - [ ] Edge Function: 점주가 공동현관 비밀번호 보기 (소속 지점 확인 후 복호화)
-- [ ] 고객용 웹 화면: `/{slug}` 지점 페이지, 요청 폼, 개인정보 수집·이용 동의(보유기간 1년), 지점 안내(네이버 지도) 버튼
-  - GitHub Pages 는 `/{slug}` 같은 경로 라우팅이 없음 → `404.html` 리다이렉트 방식 등 필요
-- [ ] GitHub Pages 활성화, 지점별 QR 코드 제작
+- [x] 고객용 웹 화면 (`index.html`, `app.js`, `style.css`, `privacy.html`, `404.html` — 빌드 도구 없음)
+  - 첫 화면: 지점명 + 버튼 3개(지점 안내 / 전화 하기 / 수거 요청) + 요금 안내. 수거 요청은 `#request` 화면(뒤로가기 동작)
+  - 주소 입력: 카카오(다음) 우편번호 서비스(무료, 키 없음) + 상세주소. 스크립트 실패 시 직접 입력으로 전환
+  - 개인정보 수집·이용 동의(목적/항목/보유 1년/거부권/위탁) + 처리방침 페이지 `privacy.html?store={slug}`
+  - `/{slug}` 경로: Pages 에 없는 경로 → `404.html` 이 `?store={slug}` 로 보내고 `app.js` 가 주소창을 `/{slug}` 로 복원
+  - 요금/결제 안내 문구는 코드가 아닌 DB `stores.fee_notice`, `stores.payment_notice` 에서 관리 (Table Editor 에서 수정, 비우면 숨김)
+    가격 정보는 저장소에 적지 않는다.
+  - 로컬 미리보기: 저장소 폴더에서 `python -m http.server 8000` → http://127.0.0.1:8000/?store=cheongju-bokdae-youngjo
+- [x] GitHub Pages 활성화 (main 브랜치 루트) — https://biny0715.github.io/cleantopia-pickup-web/cheongju-bokdae-youngjo
+- [ ] 지점별 QR 코드 제작
 - [ ] 점주 앱 (Expo): 로그인(이메일+비밀번호, 비밀번호 재설정 메일), 요청 목록, 상태 변경, 푸시 토큰 등록, CSV 내려받기(공동현관 비밀번호 제외)

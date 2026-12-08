@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>세탁물 수거 요청</title>
+  <script>
+    // GitHub Pages 는 /{slug} 같은 경로가 없으면 이 파일을 보여준다.
+    // 지점 slug 를 쿼리로 바꿔 index.html 로 보내고, index.html 이 주소창을 원래대로 돌려놓는다.
+    (function () {
+      var base = location.hostname.endsWith("github.io") ? "/" + location.pathname.split("/")[1] + "/" : "/";
+      var slug = location.pathname.slice(base.length).replace(/\/$/, "");
+      location.replace(base + (slug ? "?store=" + encodeURIComponent(slug) : ""));
+    })();
+  </script>
+</head>
+<body></body>
+</html>
