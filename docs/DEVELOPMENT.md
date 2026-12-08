@@ -155,5 +155,6 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
     가격 정보는 저장소에 적지 않는다.
   - 로컬 미리보기: 저장소 폴더에서 `python -m http.server 8000` → http://127.0.0.1:8000/?store=cheongju-bokdae-youngjo
 - [x] GitHub Pages 활성화 (main 브랜치 루트) — https://biny0715.github.io/cleantopia-pickup-web/cheongju-bokdae-youngjo
-- [ ] 지점별 QR 코드 제작
+- [x] 지점 QR 코드 (사용자가 직접 제작, 링크 = 위 Pages 주소)
+  - **저장소 이름·GitHub 계정 이름을 바꾸면 QR 이 깨진다.** 바꾸지 말 것.
 - [ ] 점주 앱 (Expo): 로그인(이메일+비밀번호, 비밀번호 재설정 메일), 요청 목록, 상태 변경, 푸시 토큰 등록, CSV 내려받기(공동현관 비밀번호 제외)
