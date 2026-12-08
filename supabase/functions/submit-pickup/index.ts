@@ -1,5 +1,6 @@
 // 고객 수거 요청 접수. 고객용 웹(GitHub Pages)에서 로그인 없이 호출한다.
 // - 입력 검증 → 지점 확인 → 공동현관 비밀번호 AES-GCM 암호화 → pickup_requests INSERT (secret 키, RLS 우회)
+// - 저장 후 해당 지점 점주들의 앱으로 푸시 알림 (Expo Push Service). 알림 문구에 고객 정보는 넣지 않는다.
 // - 필요한 Supabase secret: DOOR_CODE_KEY (base64 로 인코딩한 32바이트 키)
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -36,6 +37,45 @@ async function encryptDoorCode(plain: string): Promise<string> {
     await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(plain)),
   );
   return `v1:${b64encode(iv)}:${b64encode(ct)}`;
+}
+
+// 점주 앱(push.ts)의 CHANNEL_ID 와 같아야 한다
+const PUSH_CHANNEL = "pickup";
+
+// 지점 점주들의 기기로 알림 발송. 실패해도 접수는 성공으로 처리한다 (notified_at 이 null 로 남음).
+// deno-lint-ignore no-explicit-any
+async function notifyStore(db: any, storeId: string, requestId: string): Promise<void> {
+  const { data: members } = await db.from("store_members").select("user_id").eq("store_id", storeId);
+  const userIds = (members ?? []).map((m: { user_id: string }) => m.user_id);
+  if (userIds.length === 0) return;
+  const { data: tokens } = await db.from("push_tokens").select("token").in("user_id", userIds);
+  if (!tokens?.length) return;
+
+  const messages = tokens.map((t: { token: string }) => ({
+    to: t.token,
+    title: "새 수거 요청",
+    body: "새 수거 요청이 접수되었습니다. 앱에서 확인해 주세요.",
+    data: { id: requestId },
+    sound: "default",
+    priority: "high",
+    channelId: PUSH_CHANNEL,
+  }));
+  const res = await fetch("https://exp.host/--/api/v2/push/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(messages),
+  });
+  const tickets: { status: string; details?: { error?: string } }[] = (await res.json()).data ?? [];
+
+  // 앱 삭제 등으로 더 이상 유효하지 않은 토큰은 정리
+  const dead = tickets.flatMap((t, i) => (t.details?.error === "DeviceNotRegistered" ? [messages[i].to] : []));
+  if (dead.length) await db.from("push_tokens").delete().in("token", dead);
+
+  if (tickets.some((t) => t.status === "ok")) {
+    await db.from("pickup_requests").update({ notified_at: new Date().toISOString() }).eq("id", requestId);
+  } else {
+    console.error("push not delivered:", tickets.map((t) => t.details?.error ?? t.status).join(","));
+  }
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -102,7 +142,7 @@ Deno.serve(async (req) => {
     if (storeErr) throw storeErr;
     if (!store) return reply(404, { error: "지점을 찾을 수 없습니다." });
 
-    const { error: insertErr } = await db.from("pickup_requests").insert({
+    const { data: created, error: insertErr } = await db.from("pickup_requests").insert({
       store_id: store.id,
       customer_name: input.customer_name,
       customer_phone: input.customer_phone,
@@ -111,8 +151,14 @@ Deno.serve(async (req) => {
       door_code_enc: input.door_code ? await encryptDoorCode(input.door_code) : null,
       note: input.note || null,
       privacy_agreed_at: new Date().toISOString(),
-    });
+    }).select("id").single();
     if (insertErr) throw insertErr;
+
+    try {
+      await notifyStore(db, store.id, created.id);
+    } catch (e) {
+      console.error("notify failed:", e instanceof Error ? e.message : String(e));
+    }
 
     return reply(201, { ok: true });
   } catch (e) {
