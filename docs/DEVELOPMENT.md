@@ -142,7 +142,8 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
   - 호출: `POST https://oxzdevufwrspjlwsqeea.supabase.co/functions/v1/submit-pickup`
     body `{store_slug, customer_name, customer_phone, address, item_count, door_code?, note?, privacy_agreed: true, website: ""}`
     (`website` 는 화면에 숨긴 스팸 함정 칸 — 비어 있어야 저장됨). 성공 201 `{ok:true}`, 실패 4xx/5xx `{error:"한국어 메시지"}`
-- [ ] `submit-pickup` 에 점주 앱 Expo 푸시 발송 추가, 성공 시 `notified_at` 기록 (null 이면 재발송 대상)
+- [x] `submit-pickup` 에 점주 앱 Expo 푸시 발송 추가 (배포 완료), 하나라도 접수되면 `notified_at` 기록, `DeviceNotRegistered` 토큰 삭제
+  - [ ] (선택) `notified_at` 이 null 인 요청 재발송
   - **푸시 내용에 고객 이름·주소·전화번호를 넣지 말 것** ("새 수거 요청이 접수되었습니다" 정도). 푸시는 Expo/Google 서버를
     거치므로 개인정보를 넣으면 처리방침에 위탁·국외이전 고지가 추가로 필요해짐.
 - [x] 고객의 삭제 요구 처리: 점주가 소속 지점 요청을 삭제할 수 있는 RLS 정책 `requests_member_delete` (schema.sql) + 앱 '요청 삭제'
@@ -165,7 +166,17 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
     공동현관 비밀번호 보기, 삭제), 엑셀(CSV) 내보내기(공동현관 비밀번호 제외, 수식 실행 방지, 임시파일 즉시 삭제)
   - 개발 실행: `npm install` → `npx expo start` (Windows PowerShell 은 `npx.cmd`) → 폰의 Expo Go 앱으로 QR 스캔
   - 검증: `npx tsc --noEmit`, `npx expo-doctor`, `npx expo export --platform android`
-- [ ] 점주 앱 2차: 푸시 알림 (Expo 계정 + Firebase(FCM) 설정 필요, Expo Go 에서는 원격 푸시 불가 → 개발 빌드/APK 필요)
-  - 앱: 로그인 후 Expo push token 을 `push_tokens` 에 저장. 함수: `submit-pickup` 에서 해당 지점 점주들에게 발송
-- [ ] 점주 앱 배포: EAS Build 로 APK 생성 → 점주 폰에 직접 설치 (Play 스토어 등록은 선택)
+- [x] 점주 앱 2차: 푸시 알림 코드 (`src/lib/push.ts`) — 로그인 시 권한 요청 + 토큰을 `push_tokens` 에 저장, 알림 누르면 상세로 이동,
+      로그아웃 시 토큰 삭제. Android 채널 id `pickup` (submit-pickup 의 channelId 와 동일해야 함)
+  - Expo 프로젝트: `@biny0715/cleantopia-pickup-app` (projectId 는 app.json `extra.eas.projectId`)
+  - Firebase 프로젝트 `cleantopia-pickup`, Android 앱 `com.biny0715.cleantopiapickup`. `google-services.json` 은 저장소에 커밋(공개 식별자).
+  - **FCM V1 서비스 계정 키(비밀)** 는 저장소에 두지 않고 expo.dev → Credentials → Android → FCM V1 service account key 에만 업로드.
+    잃어버리면 Firebase → 프로젝트 설정 → 서비스 계정 → 새 비공개 키 생성 후 다시 업로드.
+  - Expo Go(안드로이드)에서는 원격 푸시가 안 됨 → APK 로 테스트
+- [ ] 점주 앱 배포: APK 빌드 (Expo 클라우드, 앱 서명 키는 Expo 서버에 보관) → 점주(안드로이드) 폰에 직접 설치. Play 스토어 등록은 하지 않음
+  ```powershell
+  cd <...>\cleantopia-pickup-app
+  npx.cmd eas-cli@latest build --platform android --profile preview   # 완료되면 설치 링크/QR 이 나옴
+  ```
+  - [ ] 실제 폰에서 알림 수신 테스트
 - [ ] 비밀번호 재설정: 현재는 관리자가 Supabase 대시보드에서 처리 (앱 내 재설정 없음)
