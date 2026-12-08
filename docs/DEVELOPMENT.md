@@ -148,6 +148,7 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
 - [x] 고객용 웹 화면 (`index.html`, `app.js`, `style.css`, `privacy.html`, `404.html` — 빌드 도구 없음)
   - 첫 화면: 지점명 + 버튼 3개(지점 안내 / 전화 하기 / 수거 요청) + 요금 안내. 수거 요청은 `#request` 화면(뒤로가기 동작)
   - 주소 입력: 카카오(다음) 우편번호 서비스(무료, 키 없음) + 상세주소. 스크립트 실패 시 직접 입력으로 전환
+    스크립트는 반드시 `t1.kakaocdn.net` 에서 로드 (`t1.daumcdn.net` 은 2027년부터 종료 — kakao-postcode/kakao-postcode-QnA#1562)
   - 개인정보 수집·이용 동의(목적/항목/보유 1년/거부권/위탁) + 처리방침 페이지 `privacy.html?store={slug}`
   - `/{slug}` 경로: Pages 에 없는 경로 → `404.html` 이 `?store={slug}` 로 보내고 `app.js` 가 주소창을 `/{slug}` 로 복원
   - 요금/결제 안내 문구는 코드가 아닌 DB `stores.fee_notice`, `stores.payment_notice` 에서 관리 (Table Editor 에서 수정, 비우면 숨김)
