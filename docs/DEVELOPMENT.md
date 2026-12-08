@@ -1,0 +1,125 @@
+# 개발 문서 — 세탁물 수거 요청 시스템
+
+다른 컴퓨터에서 이어서 개발할 때 이 문서부터 읽으세요.
+웹(`cleantopia-pickup-web`)과 앱(`cleantopia-pickup-app`) 공통 문서입니다.
+
+> ⚠️ 이 저장소는 **public** 입니다. 비밀번호, 점주 아이디, service_role/secret 키, 암호화 키, 실제 고객 데이터는
+> 저장소·이슈·커밋 메시지 어디에도 넣지 마세요. (Supabase 프로젝트 ID 와 publishable 키는 공개용이라 괜찮습니다.)
+
+---
+
+## 1. 구성
+
+| 구성요소 | 위치 | 역할 |
+|---|---|---|
+| 고객용 웹 | `biny0715/cleantopia-pickup-web` (public) → GitHub Pages | 수거 요청 입력 화면. 정적 파일만. |
+| 점주용 앱 | `biny0715/cleantopia-pickup-app` (private) | Expo(Android). 요청 목록/상태 변경/푸시 수신. |
+| DB / 인증 | Supabase (무료 플랜) | Postgres + Auth + RLS |
+| 서버 로직 | Supabase Edge Functions (이 저장소 `supabase/functions/` 예정) | 접수 처리, 공동현관 비밀번호 암호화, 푸시 발송 |
+
+```
+고객 브라우저 ──(publishable 키)──▶ Supabase Data API : 지점 정보 조회만 가능
+      │
+      └──▶ Edge Function (service_role 키는 Supabase 환경변수에만) ──▶ pickup_requests INSERT, 푸시 발송
+점주 앱 ──(로그인)──▶ Supabase : 소속 지점 요청 조회, 상태(status)만 변경 가능
+```
+
+### 왜 이렇게 했나
+- **GitHub Pages 는 서버 코드를 못 돌린다.** service_role 키나 암호화 키를 웹 JS 에 넣으면 누구나 볼 수 있다
+  → 비밀이 필요한 처리는 전부 Edge Function 으로.
+- **GitHub Pro 미사용** → Pages 를 쓰려면 웹 저장소는 public 이어야 함. 그래서 코드에 비밀값이 없어야 함.
+- **Supabase 리전은 서울(ap-northeast-2).** 고객 개인정보가 국외에 저장되면 개인정보 처리방침에 국외 이전 고지가 필요해서.
+  (리전은 생성 후 변경 불가 — 처음에 싱가포르로 잘못 만들어 삭제 후 재생성함)
+- **개인정보 보관기간: 완료/취소 후 1년** 후 자동 삭제 (pg_cron). 고객 동의 문구에도 "1년"으로 적을 것.
+- **공동현관 비밀번호**는 AES-GCM 암호화 값만 저장하고, 완료/취소 시 트리거가 즉시 삭제.
+
+---
+
+## 2. Supabase 프로젝트
+
+| 항목 | 값 |
+|---|---|
+| 프로젝트 이름 | `cleantopia` (Organization: `cleantopia-pickup`, FREE) |
+| Project ID | `oxzdevufwrspjlwsqeea` |
+| Project URL | `https://oxzdevufwrspjlwsqeea.supabase.co` |
+| 리전 | `ap-northeast-2` (Seoul) |
+| publishable 키 | `sb_publishable_hBeMuEyLX0sdg2WNHe13dw_RVC2PHVa` (공개용) |
+| secret / service_role 키, DB 비밀번호 | **저장소에 없음.** Supabase 대시보드에서만 확인/입력 |
+
+### 처음부터 다시 만들 때 (DB 복구 절차)
+1. New project — Region 은 드롭다운 아래 **"Need a specific region?"** 을 눌러 **Northeast Asia (Seoul)** 선택
+   - Data access: *Enable Data API*, *Grant API access to new tables automatically*, *Enable RLS on new tables automatically* 모두 체크
+     (스키마가 기본 테이블 권한이 있다는 전제로 작성됨)
+2. SQL Editor 에서 [`supabase/schema.sql`](../supabase/schema.sql) 전체 실행
+3. SQL Editor 에서 [`supabase/seed.sql`](../supabase/seed.sql) 실행 (지점 정보)
+4. Database → Extensions 에서 `pg_cron` 켜고 실행:
+   ```sql
+   select cron.schedule('purge-pickups', '0 4 * * *', 'select public.purge_old_pickup_requests()');
+   ```
+5. 점주 계정 다시 생성 + `store_members` 연결 (schema.sql 맨 아래 주석 참고)
+6. 새 Project URL / publishable 키로 이 문서, keep-alive 워크플로, 웹/앱 설정 갱신
+
+### 정상 동작 확인 (publishable 키로)
+```bash
+U=https://oxzdevufwrspjlwsqeea.supabase.co/rest/v1
+K=sb_publishable_hBeMuEyLX0sdg2WNHe13dw_RVC2PHVa
+curl -s "$U/stores?select=*" -H "apikey: $K"            # 지점 목록이 보여야 함
+curl -s "$U/pickup_requests?select=*" -H "apikey: $K"   # [] 여야 함 (RLS)
+curl -s -X POST "$U/pickup_requests" -H "apikey: $K" -H "Content-Type: application/json" -d '{}'  # permission denied 여야 함
+```
+
+---
+
+## 3. 무료 플랜 대비
+
+- **7일 미사용 시 프로젝트 일시정지** → [`.github/workflows/supabase-keepalive.yml`](../.github/workflows/supabase-keepalive.yml)
+  가 3일마다 DB 조회. 실패하면 GitHub 가 메일로 알림 → Supabase 대시보드에서 Restore.
+  - GitHub 는 60일간 저장소 활동이 없으면 예약 워크플로를 끈다. 워크플로가 매번 스스로 enable API 를 호출하지만,
+    효과가 확인된 건 아니므로 **2027-02 초에 Actions 탭에서 여전히 켜져 있는지 확인**할 것.
+  - 수동 실행: Actions 탭 → Supabase keep-alive → Run workflow (또는 `gh workflow run supabase-keepalive.yml`)
+- **자동 백업 없음** → 스키마/지점 정보는 이 저장소에 있음. 수거 요청 데이터는 점주 앱의 CSV 내려받기로 보관 (예정).
+- 용량: 요청 1건 ≈ 1KB. 하루 100건이어도 1년 ≈ 37MB (한도 500MB).
+
+---
+
+## 4. 새 컴퓨터에서 개발 환경 준비
+
+1. 설치: Git, [GitHub CLI](https://cli.github.com/), Node.js LTS (웹/앱 개발용), VS Code
+2. GitHub 로그인 (**biny0715** 계정)
+   ```bash
+   gh auth login --hostname github.com --git-protocol https --web
+   ```
+   - 브라우저가 다른 계정으로 로그인돼 있으면 엉뚱한 계정이 승인됨 →
+     시크릿 창에서 https://github.com/login/device 에 biny0715 로 로그인 후 코드 입력.
+   - 여러 계정을 쓰는 PC 라면 작업 전 `gh auth switch -u biny0715`, 확인은 `gh auth status`.
+3. 저장소 받기 + 커밋 작성자 설정 (개인 이메일 대신 GitHub noreply 이메일)
+   ```bash
+   mkdir -p ~/projects/cleantopia && cd ~/projects/cleantopia
+   gh repo clone biny0715/cleantopia-pickup-web
+   gh repo clone biny0715/cleantopia-pickup-app
+   for r in cleantopia-pickup-web cleantopia-pickup-app; do
+     git -C $r config user.name biny0715
+     git -C $r config user.email 73833932+biny0715@users.noreply.github.com
+   done
+   ```
+4. 비밀값(service_role 키 등)이 필요해지면 각 저장소의 `.env` 에 넣는다. `.env` 는 `.gitignore` 로 커밋되지 않음.
+   다른 PC 로는 저장소가 아닌 안전한 경로(비밀번호 관리자 등)로 옮길 것.
+
+---
+
+## 5. 진행 상황
+
+- [x] GitHub 저장소 2개 생성 (web public / app private)
+- [x] Supabase 서울 프로젝트 생성, 스키마 실행, RLS 동작 확인
+- [x] pg_cron 1년 경과 데이터 자동 삭제 등록
+- [x] keep-alive 워크플로 (수동 실행으로 동작 확인)
+- [x] 지점 등록: 청주복대영조점 (`cheongju-bokdae-youngjo`) — publishable 키로 조회 확인
+- [ ] 점주 계정 생성 + `store_members` 연결 (로그인 아이디 → `아이디@가짜도메인` 이메일 방식)
+- [ ] Edge Function: 수거 요청 접수
+  - 입력 검증, 공동현관 비밀번호 AES-GCM 암호화(키는 Supabase secret), service_role 로 INSERT
+  - 점주 앱 Expo 푸시 발송, 성공 시 `notified_at` 기록 (null 이면 재발송 대상)
+- [ ] Edge Function: 점주가 공동현관 비밀번호 보기 (소속 지점 확인 후 복호화)
+- [ ] 고객용 웹 화면: `/{slug}` 지점 페이지, 요청 폼, 개인정보 수집·이용 동의(보유기간 1년), 지점 안내(네이버 지도) 버튼
+  - GitHub Pages 는 `/{slug}` 같은 경로 라우팅이 없음 → `404.html` 리다이렉트 방식 등 필요
+- [ ] GitHub Pages 활성화, 지점별 QR 코드 제작
+- [ ] 점주 앱 (Expo): 로그인, 요청 목록, 상태 변경, 푸시 토큰 등록, CSV 내려받기(공동현관 비밀번호 제외)
