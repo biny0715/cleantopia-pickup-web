@@ -21,7 +21,7 @@
 고객 브라우저 ──(publishable 키)──▶ Supabase Data API : 지점 정보 조회만 가능
       │
       └──▶ Edge Function (service_role 키는 Supabase 환경변수에만) ──▶ pickup_requests INSERT, 푸시 발송
-점주 앱 ──(로그인)──▶ Supabase : 소속 지점 요청 조회, 상태(status)만 변경 가능
+점주 앱 ──(로그인)──▶ Supabase : 소속 지점 요청 조회, 상태·배달 정보·메모 칸만 변경 가능
 ```
 
 ### 왜 이렇게 했나
@@ -173,6 +173,18 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
   - **FCM V1 서비스 계정 키(비밀)** 는 저장소에 두지 않고 expo.dev → Credentials → Android → FCM V1 service account key 에만 업로드.
     잃어버리면 Firebase → 프로젝트 설정 → 서비스 계정 → 새 비공개 키 생성 후 다시 업로드.
   - Expo Go(안드로이드)에서는 원격 푸시가 안 됨 → APK 로 테스트
+  - 알림을 눌러 앱이 열릴 때 빈 화면 문제: 로그인 확인 전에 상세로 이동해서 생김.
+    → `_layout.tsx` 는 내비게이터를 항상 렌더링하고 시작 화면(splash)을 로그인 확인까지 유지,
+      `push.ts` 는 목록 화면이 뜬 뒤(`setListMounted`)에 상세로 이동
+- [x] 점주 앱 3차 (DB: `supabase/migrations/20261208_delivery_memo.sql` 실행 완료)
+  - 상세: '배달 형태' 점포 방문 / 배달(기본) → 대면·문 앞·기타 → 배달 시간(선택, 날짜+오전/오후 시:분). 바꾸는 즉시 저장
+  - 상세: 메모 (입력을 멈추면 자동 저장, 저장 버튼 없음)
+  - 메인 위쪽 탭: 수거 요청 / 수거 예약 / 배달 예정. 배달 시간 빠른 순, 시간 미정이 맨 앞
+  - 메인·상세 화면 위 **글자 크기 − / +** (100~160%, 5단계). 고른 값은 기기에 저장.
+    스타일은 `src/lib/zoom.ts` 의 `zoomStyles((z) => ({ fontSize: z(16) }))` 로 만들고 컴포넌트 안에서 훅으로 호출.
+    새 화면/컴포넌트를 만들 때도 크기 숫자는 `z()` 로 감쌀 것. 공통 스타일은 `useUi()`.
+  - 앱 아이콘: Google Material Symbols `dry_cleaning` (Apache 2.0), 파란 바탕(#1a6fd1)에 흰색.
+    `assets/` 의 icon / android-icon-* / splash-icon / favicon PNG. 크린토피아 상표·로고는 쓰지 않음.
 - [ ] 점주 앱 배포: APK 빌드 (Expo 클라우드, 앱 서명 키는 Expo 서버에 보관) → 점주(안드로이드) 폰에 직접 설치. Play 스토어 등록은 하지 않음
   ```powershell
   cd <...>\cleantopia-pickup-app
