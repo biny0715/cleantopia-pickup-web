@@ -208,10 +208,11 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
 - [x] 앱 자동 업데이트 (EAS Update, `expo-updates`). 앱을 켤 때·다시 볼 때 새 버전을 받아 "지금 적용?" 을 묻는다 (`src/lib/updates.ts`).
   - **화면·기능(JS) 변경만** — APK 재설치 없이 배포:
     ```powershell
-    npx.cmd eas-cli@latest update --channel preview --message "변경 내용"
+    npx.cmd eas-cli@latest update --channel preview --platform android --environment preview --message "변경 내용"
     ```
   - **APK 를 새로 만들어 설치해야 하는 변경**: 네이티브 코드가 있는 패키지 추가/업그레이드, app.json 의 이름·아이콘·권한·plugins, Expo SDK 업그레이드.
     이때는 app.json `version` 을 올리고(예: 1.0.0 → 1.1.0) APK 빌드 후 직접 설치. `runtimeVersion` 정책이 `appVersion` 이라
     업데이트는 같은 version 의 APK 에만 전달된다 (다른 version 의 APK 에 잘못된 업데이트가 가지 않게).
+  - PowerShell 에서 실행할 것 (Git Bash 에서는 'C:\Program Files' 경로 공백 때문에 실패함). 먼저 커밋해 두면 대시보드에 커밋이 기록된다.
   - 자동 업데이트는 이 기능이 들어간 APK (2026-12-09 빌드) 부터 동작. Expo Go·개발 실행에서는 동작하지 않음.
 - [ ] 비밀번호 재설정: 현재는 관리자가 Supabase 대시보드에서 처리 (앱 내 재설정 없음)
