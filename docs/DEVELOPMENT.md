@@ -198,8 +198,13 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
   - [ ] 실제 폰에서 알림 수신 테스트
 - [x] 카톡·문자 링크 미리보기 (Open Graph): `cheongju-bokdae-youngjo/index.html` + `og.png` (1200×630)
   - `/{slug}` 는 원래 404.html 이 처리하는데 미리보기 수집기는 404 응답을 무시한다 → 지점마다 실제 폴더(200)를 두고 og 태그를 넣었다. 사람은 바로 `?store=` 로 이동.
-  - **지점을 추가하면** 같은 폴더를 하나 더 만든다 (index.html 의 지점명/주소 2곳 수정, og.png 새로 생성).
+  - **지점을 추가하면** 같은 폴더를 하나 더 만든다 (index.html 의 지점명/주소 2곳 수정, og.png 새로 생성, manifest.webmanifest 의 name 수정).
   - 카톡은 미리보기를 캐시한다. 바꾼 뒤 안 바뀌면 Kakao Developers 의 '공유 디버거'에서 해당 URL 캐시 초기화.
+- [x] 고객 웹 '홈 화면에 추가' 버튼 (첫 화면 요금 안내와 처리방침 사이, 휴대폰에서만 보임, 홈 화면에서 연 경우 숨김)
+  - 안드로이드(Chrome·삼성 인터넷): `beforeinstallprompt` 로 설치 창. 안 되면 메뉴 안내. 카카오톡 안 브라우저는 `kakaotalk://web/openExternal` 로 기본 브라우저 열기
+  - 아이폰: 웹이 직접 추가할 수 없어 공유 버튼 → '홈 화면에 추가' 안내 (앱 안 브라우저는 'Safari로 열기' 안내)
+  - 파일: 지점별 `{slug}/manifest.webmanifest`(app.js 가 연결), `icons/`(앱 아이콘과 같은 그림), `sw.js`(설치 조건용, 캐시 안 함)
+  - 홈 화면 이름: 안드로이드 `short_name`, 아이폰 index.html 의 `apple-mobile-web-app-title` = "크린토피아 수거"
 - [x] 결제 방법 (DB: `supabase/migrations/20261209_payment_method.sql`)
   - 고객 웹: 수량 다음에 카드 / 현금 / 송금 (필수). `submit-pickup` 이 검사 후 `payment_method` 에 저장 → **함수 재배포 필요**
   - 점주 앱: 상세 '결제' 줄, CSV '결제 방법' 칸. 이전 요청은 빈 값.
