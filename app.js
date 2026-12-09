@@ -153,66 +153,6 @@ function setupForm(slug) {
   document.getElementById("to-home").addEventListener("click", () => show("home"));
 }
 
-// ---------- 홈 화면에 추가 ----------
-// 안드로이드(Chrome·삼성 인터넷): 브라우저가 주는 설치 창을 버튼으로 띄운다.
-// 아이폰: 웹페이지가 직접 추가할 수 없어서 공유 버튼 → '홈 화면에 추가' 안내를 보여 준다.
-let installPrompt = null;
-window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; });
-window.addEventListener("appinstalled", () => {
-  for (const el of document.querySelectorAll("[data-add-home]")) el.hidden = true;
-});
-
-const SHARE_ICON = '<svg aria-hidden="true" viewBox="0 -960 960 960" width="20" height="20"><path fill="currentColor" d="M240-40q-33 0-56.5-23.5T160-120v-440q0-33 23.5-56.5T240-640h80q17 0 28.5 11.5T360-600q0 17-11.5 28.5T320-560h-80v440h480v-440h-80q-17 0-28.5-11.5T600-600q0-17 11.5-28.5T640-640h80q33 0 56.5 23.5T800-560v440q0 33-23.5 56.5T720-40H240Zm200-727-36 36q-12 12-28 11.5T348-732q-11-12-11.5-28t11.5-28l104-104q12-12 28-12t28 12l104 104q11 11 11 27.5T612-732q-12 12-28.5 12T555-732l-35-35v407q0 17-11.5 28.5T480-320q-17 0-28.5-11.5T440-360v-407Z"/></svg>';
-const GUIDES = {
-  ios: `<ol><li>화면 아래(아이패드는 위)의 ${SHARE_ICON} <b>공유 버튼</b>을 누르세요.</li>
-        <li>목록에서 <b>'홈 화면에 추가'</b>를 누르세요. 안 보이면 목록을 위로 올려 보세요.</li>
-        <li>오른쪽 위 <b>'추가'</b>를 누르면 끝입니다.</li></ol>`,
-  iosInApp: `<p>이 앱 안의 화면에서는 추가할 수 없습니다.<br>메뉴에서 <b>'Safari로 열기'</b>를 누른 뒤, 열린 화면에서 이 버튼을 다시 눌러 주세요.</p>`,
-  android: `<ol><li>브라우저 오른쪽 위(또는 아래)의 메뉴 <b>⋮</b> 또는 <b>☰</b> 를 누르세요.</li>
-        <li><b>'홈 화면에 추가'</b> 또는 <b>'앱 설치'</b>를 누르세요.</li></ol>`,
-  androidInApp: `<p>이 앱 안의 화면에서는 추가할 수 없습니다.<br>메뉴에서 <b>'다른 브라우저로 열기'</b>를 누른 뒤, 열린 화면에서 이 버튼을 다시 눌러 주세요.</p>`,
-};
-
-function setupAddHome(slug) {
-  const btn = document.querySelector("[data-add-home]");
-  const ua = navigator.userAgent;
-  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const isAndroid = /Android/.test(ua);
-  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  if (standalone || !(isIOS || isAndroid)) return; // 이미 홈 화면에서 연 경우, PC
-
-  // 지점별 설치 정보(이름·아이콘·시작 주소): {slug}/manifest.webmanifest
-  const link = document.createElement("link");
-  link.rel = "manifest";
-  link.href = `${BASE}${slug}/manifest.webmanifest`;
-  document.head.append(link);
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register(`${BASE}sw.js`).catch(() => {});
-
-  const dialog = document.querySelector("[data-add-home-guide]");
-  const showGuide = (key) => {
-    dialog.querySelector("[data-guide-body]").innerHTML = GUIDES[key];
-    if (dialog.showModal) dialog.showModal(); else dialog.setAttribute("open", "");
-  };
-
-  btn.hidden = false;
-  btn.addEventListener("click", async () => {
-    if (installPrompt) {
-      const p = installPrompt;
-      installPrompt = null; // 한 번만 쓸 수 있다
-      p.prompt();
-      if ((await p.userChoice).outcome === "accepted") btn.hidden = true;
-      return;
-    }
-    // 카카오톡 안의 브라우저: 기본 브라우저로 열어 준다 (거기서 다시 누르면 됨)
-    if (/KAKAOTALK/i.test(ua)) {
-      location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href);
-      return;
-    }
-    if (isIOS) return showGuide(/Safari\//.test(ua) ? "ios" : "iosInApp"); // 앱 안 브라우저는 'Safari/' 표시가 없다
-    showGuide(/; wv\)/.test(ua) ? "androidInApp" : "android");
-  });
-}
-
 // 첫 화면(버튼 3개) ↔ 수거 요청 화면. #request 로 구분해서 휴대폰 뒤로가기가 동작하게 한다.
 function route() {
   show(location.hash === "#request" ? "request" : "home");
@@ -233,7 +173,6 @@ function route() {
       return show("policy");
     }
     setupForm(slug);
-    setupAddHome(slug);
     window.addEventListener("hashchange", route);
     route();
   } catch {
