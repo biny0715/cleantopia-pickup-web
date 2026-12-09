@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>크린토피아 청주복대영조점 · 세탁물 수거 요청</title>
+  <!--
+    카톡·문자로 링크를 보낼 때 보이는 미리보기 (Open Graph).
+    /{slug} 주소는 원래 404.html 이 처리하는데, 미리보기 수집기는 404 응답을 무시하므로
+    지점마다 실제 폴더(200 응답)를 두고 여기에 미리보기 정보를 적는다. 사람은 바로 지점 화면으로 이동한다.
+  -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="크린토피아 청주복대영조점">
+  <meta property="og:description" content="세탁물 수거 요청 · 집 앞에서 세탁물을 수거해 드립니다.">
+  <meta property="og:url" content="https://biny0715.github.io/cleantopia-pickup-web/cheongju-bokdae-youngjo">
+  <meta property="og:image" content="https://biny0715.github.io/cleantopia-pickup-web/cheongju-bokdae-youngjo/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>
+    // 404.html 과 같은 방식: BASE?store={slug} 로 보내면 index.html 이 주소창을 BASE/{slug} 로 되돌린다
+    (function () {
+      var base = location.hostname.endsWith("github.io") ? "/" + location.pathname.split("/")[1] + "/" : "/";
+      var slug = location.pathname.slice(base.length).replace(/\/$/, "");
+      location.replace(base + "?store=" + encodeURIComponent(slug) + location.hash);
+    })();
+  </script>
+</head>
+<body>
+  <p><a href="../?store=cheongju-bokdae-youngjo">크린토피아 청주복대영조점 세탁물 수거 요청</a></p>
+</body>
+</html>
