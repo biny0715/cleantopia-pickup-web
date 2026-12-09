@@ -57,6 +57,7 @@ create table if not exists public.pickup_requests (
   delivery_handoff   text check (delivery_handoff in ('in_person','door','other')), -- 대면 / 문 앞 / 기타
   delivery_at        timestamptz,   -- 점주가 정한 배달 시간 (선택)
   owner_memo         text check (char_length(owner_memo) <= 1000),             -- 점주 특이사항 메모
+  deleted_at         timestamptz,   -- 휴지통에 넣은 시각 (30일 뒤 자동 파기, null 이면 정상)
   created_at         timestamptz not null default now(),
   updated_at         timestamptz not null default now()
 );
@@ -121,7 +122,7 @@ create policy requests_member_update on public.pickup_requests
 
 -- 컬럼 단위로 점주가 바꿀 수 있는 건 상태·배달 정보·메모뿐 (고객이 입력한 정보 위변조 방지)
 revoke update on public.pickup_requests from anon, authenticated;
-grant  update (status, pickup_handoff, pickup_at, delivery_method, delivery_handoff, delivery_at, owner_memo) on public.pickup_requests to authenticated;
+grant  update (status, pickup_handoff, pickup_at, delivery_method, delivery_handoff, delivery_at, owner_memo, deleted_at) on public.pickup_requests to authenticated;
 revoke insert, delete on public.pickup_requests from anon, authenticated;
 
 -- 고객의 삭제 요구 처리: 점주는 소속 지점 요청을 삭제할 수 있다 (점주 앱 '요청 삭제')
@@ -135,13 +136,13 @@ drop policy if exists push_tokens_own on public.push_tokens;
 create policy push_tokens_own on public.push_tokens
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- ---------- 보관 기간 지난 개인정보 파기 (배달 완료/취소 후 1년) ----------
+-- ---------- 보관 기간 지난 개인정보 파기 (배달 완료/취소 후 1년, 휴지통 30일) ----------
 -- Supabase > Database > Cron(pg_cron) 에서 매일 실행하도록 등록하세요.
 create or replace function public.purge_old_pickup_requests()
 returns void language sql security definer set search_path = public as $$
   delete from public.pickup_requests
-  where status in ('delivered','canceled')
-    and updated_at < now() - interval '1 year';
+  where (status in ('delivered','canceled') and updated_at < now() - interval '1 year')
+     or deleted_at < now() - interval '30 days';
 $$;
 -- select cron.schedule('purge-pickups', '0 4 * * *', 'select public.purge_old_pickup_requests()');
 

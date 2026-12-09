@@ -215,4 +215,8 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
     업데이트는 같은 version 의 APK 에만 전달된다 (다른 version 의 APK 에 잘못된 업데이트가 가지 않게).
   - PowerShell 에서 실행할 것 (Git Bash 에서는 'C:\Program Files' 경로 공백 때문에 실패함). 먼저 커밋해 두면 대시보드에 커밋이 기록된다.
   - 자동 업데이트는 이 기능이 들어간 APK (2026-12-09 빌드) 부터 동작. Expo Go·개발 실행에서는 동작하지 않음.
+- [x] 휴지통 (DB: `supabase/migrations/20261209_trash.sql`) — '요청 삭제' 대신 `deleted_at` 기록
+  - 상세 '휴지통으로 이동' → 메인 목록·탭·CSV 에서 빠짐. 메인 목록 맨 아래 '휴지통 (N)' → 휴지통 화면(`src/app/trash.tsx`)에서 복원 / 영구 삭제
+  - 30일 지나면 매일 파기 작업(`purge_old_pickup_requests`, pg_cron 'purge-pickups')이 완전히 삭제
+  - 고객이 삭제를 요청하면 휴지통에서 '영구 삭제' (즉시 파기)
 - [ ] 비밀번호 재설정: 현재는 관리자가 Supabase 대시보드에서 처리 (앱 내 재설정 없음)
