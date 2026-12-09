@@ -196,4 +196,18 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
   npx.cmd eas-cli@latest build --platform android --profile preview   # 완료되면 설치 링크/QR 이 나옴
   ```
   - [ ] 실제 폰에서 알림 수신 테스트
+- [x] 결제 방법 (DB: `supabase/migrations/20261209_payment_method.sql`)
+  - 고객 웹: 수량 다음에 카드 / 현금 / 송금 (필수). `submit-pickup` 이 검사 후 `payment_method` 에 저장 → **함수 재배포 필요**
+  - 점주 앱: 상세 '결제' 줄, CSV '결제 방법' 칸. 이전 요청은 빈 값.
+  - 요청사항 안내 문구: "세탁물 종류, 고가 의류, 이염, 파손 유무 등"
+  - 배포 순서: SQL 실행 → `npx.cmd supabase functions deploy submit-pickup` (SQL 전에 함수를 올리면 접수가 실패함)
+- [x] 앱 자동 업데이트 (EAS Update, `expo-updates`). 앱을 켤 때·다시 볼 때 새 버전을 받아 "지금 적용?" 을 묻는다 (`src/lib/updates.ts`).
+  - **화면·기능(JS) 변경만** — APK 재설치 없이 배포:
+    ```powershell
+    npx.cmd eas-cli@latest update --channel preview --message "변경 내용"
+    ```
+  - **APK 를 새로 만들어 설치해야 하는 변경**: 네이티브 코드가 있는 패키지 추가/업그레이드, app.json 의 이름·아이콘·권한·plugins, Expo SDK 업그레이드.
+    이때는 app.json `version` 을 올리고(예: 1.0.0 → 1.1.0) APK 빌드 후 직접 설치. `runtimeVersion` 정책이 `appVersion` 이라
+    업데이트는 같은 version 의 APK 에만 전달된다 (다른 version 의 APK 에 잘못된 업데이트가 가지 않게).
+  - 자동 업데이트는 이 기능이 들어간 APK (2026-12-09 빌드) 부터 동작. Expo Go·개발 실행에서는 동작하지 않음.
 - [ ] 비밀번호 재설정: 현재는 관리자가 Supabase 대시보드에서 처리 (앱 내 재설정 없음)

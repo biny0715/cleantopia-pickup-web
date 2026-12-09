@@ -85,6 +85,15 @@
         <small class="muted">대략적인 벌 수를 입력해 주세요.</small>
       </div>
 
+      <fieldset class="field">
+        <legend>결제 방법</legend>
+        <div class="segmented">
+          <label><input type="radio" name="payment_method" value="card" required><span>카드</span></label>
+          <label><input type="radio" name="payment_method" value="cash"><span>현금</span></label>
+          <label><input type="radio" name="payment_method" value="transfer"><span>송금</span></label>
+        </div>
+      </fieldset>
+
       <label class="field">
         <span>공동현관 비밀번호 <em class="optional">선택</em></span>
         <input name="door_code" maxlength="50" autocomplete="off" placeholder="예: #1234">
@@ -93,7 +102,7 @@
 
       <label class="field">
         <span>요청사항 <em class="optional">선택</em></span>
-        <textarea name="note" maxlength="500" rows="3" placeholder="수거 희망 시간, 세탁물 종류 등"></textarea>
+        <textarea name="note" maxlength="500" rows="3" placeholder="세탁물 종류, 고가 의류, 이염, 파손 유무 등"></textarea>
       </label>
 
       <!-- 스팸 봇 함정: 사람에게는 보이지 않는 칸 -->

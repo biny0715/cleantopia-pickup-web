@@ -46,6 +46,7 @@ create table if not exists public.pickup_requests (
   item_count         int  not null check (item_count between 1 and 200),
   door_code_enc      text,          -- 공동현관 비밀번호: 서버에서 AES-GCM 암호화한 값만 저장
   note               text check (char_length(note) <= 500),
+  payment_method     text check (payment_method in ('card','cash','transfer')),   -- 카드 / 현금 / 송금 (고객 선택)
   status             public.pickup_status not null default 'requested',
   privacy_agreed_at  timestamptz not null,
   notified_at        timestamptz,   -- 푸시 발송 성공 시각 (null 이면 재발송 대상)

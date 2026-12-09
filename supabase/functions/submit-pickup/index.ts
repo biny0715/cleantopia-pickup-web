@@ -86,6 +86,7 @@ type Input = {
   customer_phone: string;
   address: string;
   item_count: number;
+  payment_method: string;
   door_code: string;
   note: string;
 };
@@ -98,6 +99,7 @@ function validate(body: Record<string, unknown>): Input | string {
     customer_phone: str(body.customer_phone).replace(/\D/g, ""),
     address: str(body.address),
     item_count: Number(body.item_count),
+    payment_method: str(body.payment_method),
     door_code: str(body.door_code),
     note: str(body.note),
   };
@@ -106,6 +108,7 @@ function validate(body: Record<string, unknown>): Input | string {
   if (!/^01[016789][0-9]{7,8}$/.test(v.customer_phone)) return "휴대폰 번호를 확인해 주세요.";
   if (v.address.length < 1 || v.address.length > 200) return "주소를 1~200자로 입력해 주세요.";
   if (!Number.isInteger(v.item_count) || v.item_count < 1 || v.item_count > 200) return "수량을 1~200 사이로 입력해 주세요.";
+  if (!["card", "cash", "transfer"].includes(v.payment_method)) return "결제 방법을 선택해 주세요.";
   if (v.door_code.length > 50) return "공동현관 비밀번호가 너무 깁니다.";
   if (v.note.length > 500) return "요청사항은 500자 이내로 입력해 주세요.";
   if (body.privacy_agreed !== true) return "개인정보 수집·이용에 동의해 주세요.";
@@ -148,6 +151,7 @@ Deno.serve(async (req) => {
       customer_phone: input.customer_phone,
       address: input.address,
       item_count: input.item_count,
+      payment_method: input.payment_method,
       door_code_enc: input.door_code ? await encryptDoorCode(input.door_code) : null,
       note: input.note || null,
       privacy_agreed_at: new Date().toISOString(),

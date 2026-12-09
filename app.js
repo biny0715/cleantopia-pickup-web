@@ -118,6 +118,7 @@ function setupForm(slug) {
       customer_phone: f.customer_phone.value,
       address: `${f.address_base.value.trim()} ${f.address_detail.value.trim()}`,
       item_count: parseInt(f.item_count.value, 10),
+      payment_method: f.payment_method.value,
       door_code: f.door_code.value,
       note: f.note.value,
       privacy_agreed: f.privacy_agreed.checked,
