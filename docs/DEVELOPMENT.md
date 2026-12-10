@@ -196,6 +196,12 @@ npx.cmd supabase functions deploy submit-pickup --remote=oxzdevufwrspjlwsqeea
   npx.cmd eas-cli@latest build --platform android --profile preview   # 완료되면 설치 링크/QR 이 나옴
   ```
   - [ ] 실제 폰에서 알림 수신 테스트
+  - **APK 보관**: Expo 설치 링크는 14일 뒤 만료 → 비공개 앱 저장소의 GitHub Releases 에 올려 둔다 (공개 웹 저장소에는 올리지 않음).
+    최신: 태그 `apk-2026-12-09` (커밋 `8eb3674`, v1.0.0, 자동 업데이트 포함). 새로 빌드하면 같은 방식으로 Release 추가:
+    ```bash
+    gh release create apk-YYYY-MM-DD --target <빌드한 커밋 전체 SHA> --latest "<apk 경로>#수거요청관리_YYYY-MM-DD.apk"
+    ```
+    파일 이름은 영문으로 (한글 이름은 GitHub 이 깨뜨림), 한글 이름은 `#` 뒤 표시 이름으로.
 - [x] 카톡·문자 링크 미리보기 (Open Graph): `cheongju-bokdae-youngjo/index.html` + `og.png` (1200×630)
   - `/{slug}` 는 원래 404.html 이 처리하는데 미리보기 수집기는 404 응답을 무시한다 → 지점마다 실제 폴더(200)를 두고 og 태그를 넣었다. 사람은 바로 `?store=` 로 이동.
   - **지점을 추가하면** 같은 폴더를 하나 더 만든다 (index.html 의 지점명/주소 2곳 수정, og.png 새로 생성).
